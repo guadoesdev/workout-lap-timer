@@ -44,7 +44,13 @@ import {
   triggerVibration,
   unlockAudio,
 } from './utils/alerts';
-import { formatCountdown, formatElapsed, formatPresetLabel } from './utils/formatTime';
+import {
+  formatCountdown,
+  formatElapsed,
+  formatElapsedForSpeech,
+  formatLapDuration,
+  formatPresetLabel,
+} from './utils/formatTime';
 import {
   clearWorkoutHistory,
   loadConfig,
@@ -72,10 +78,12 @@ export function App() {
     setNumber: number;
     durationMs: number;
   } | null>(null);
+  const [minuteAnnouncement, setMinuteAnnouncement] = useState('');
 
   const stateRef = useRef(timerState);
   const configRef = useRef(config);
   const lastExtendCueKeyRef = useRef<string | null>(null);
+  const totalElapsedRef = useRef(0);
 
   useEffect(() => {
     stateRef.current = timerState;
@@ -401,6 +409,7 @@ export function App() {
   ]);
 
   const totalElapsedMs = getTotalElapsedMs(timerState, now);
+  const totalElapsedMinute = Math.floor(totalElapsedMs / 60_000);
   const phaseElapsedMs = getPhaseElapsedMs(timerState, now);
   const phaseRemainingMs = getPhaseRemainingMs(timerState, now);
   const inExtendWindow = isInExtendWindow(timerState, now);
@@ -437,12 +446,32 @@ export function App() {
     effectivePhase === 'COOLDOWN'
       ? formatCountdown(phaseRemainingMs)
       : formatElapsed(phaseElapsedMs);
+  const isElapsedClock = effectivePhase === 'WORKING';
+  const [clockMainText, clockSubseconds] = primaryClockText.split('.');
+  const clockCharacterCount = isElapsedClock
+    ? Math.max(10, clockMainText.length + 3)
+    : clockMainText.length;
 
   const activeSetNumber = timerState.completedSets + 1;
   const extendLabel = `+${formatPresetLabel(config.extendDurationSec)}`;
 
+  useEffect(() => {
+    totalElapsedRef.current = totalElapsedMs;
+  }, [totalElapsedMs]);
+
+  useEffect(() => {
+    if (totalElapsedMinute > 0) {
+      setMinuteAnnouncement(formatElapsedForSpeech(totalElapsedRef.current));
+    }
+  }, [totalElapsedMinute]);
+
   return (
     <div className={`app-shell status-${timerState.status.toLowerCase()}`}>
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {timerState.status === 'IDLE' || totalElapsedMinute === 0
+          ? ''
+          : minuteAnnouncement}
+      </div>
       {flashKey > 0 && (
         <div key={flashKey} className="screen-flash-overlay" aria-hidden="true" />
       )}
@@ -598,8 +627,23 @@ export function App() {
                         ? 'FINAL 5%'
                         : timerState.status}
                   </span>
-                  <div className="main-clock tabular-nums" aria-live="off">
-                    {primaryClockText}
+                  <div
+                    className="main-clock tabular-nums"
+                    aria-live="off"
+                    style={{
+                      width: `${clockCharacterCount}ch`,
+                      fontSize: `min(4.9rem, ${150 / clockCharacterCount}cqw)`,
+                    }}
+                  >
+                    <span>{clockMainText}</span>
+                    {isElapsedClock && (
+                      <span
+                        className={`main-clock-subseconds${clockSubseconds ? '' : ' is-faded'}`}
+                        aria-hidden="true"
+                      >
+                        {clockSubseconds ? `.${clockSubseconds}` : '.00'}
+                      </span>
+                    )}
                   </div>
                   <div className="phase-subtext">
                     {timerState.status === 'PAUSED' ? (
@@ -619,7 +663,7 @@ export function App() {
                       lastLapToast ? (
                         <span>
                           Set #{lastLapToast.setNumber} logged (
-                          {formatElapsed(lastLapToast.durationMs)})
+                          {formatLapDuration(lastLapToast.durationMs)})
                         </span>
                       ) : (
                         <span>Recover before Set #{activeSetNumber}</span>

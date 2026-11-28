@@ -1,5 +1,5 @@
 import type { SavedWorkoutRecord, SessionEntry } from '../types/workout';
-import { formatElapsed, formatPresetLabel } from '../utils/formatTime';
+import { formatElapsed, formatLapDuration, formatPresetLabel } from '../utils/formatTime';
 import { CloseIcon } from './Icons';
 
 interface HistorySheetProps {
@@ -58,7 +58,7 @@ export function HistorySheet({
                   <li key={entry.id} className={`timeline-item is-${entry.kind}`}>
                     <span className="timeline-label">{formatEntryLabel(entry)}</span>
                     <span className="timeline-value tabular-nums">
-                      {formatElapsed(entry.durationMs)}
+                      {formatLapDuration(entry.durationMs)}
                     </span>
                   </li>
                 ))}

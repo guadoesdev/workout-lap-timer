@@ -1,5 +1,5 @@
 import type { SessionEntry, WorkoutSummaryData } from '../types/workout';
-import { formatElapsed, formatSeconds } from '../utils/formatTime';
+import { formatElapsed, formatLapDuration, formatSeconds } from '../utils/formatTime';
 import { CheckIcon, PlayIcon } from './Icons';
 
 interface SummaryScreenProps {
@@ -38,7 +38,7 @@ export function SummaryScreen({
       {summary.unloggedFinalSetMs !== null && (
         <div className="unlogged-banner">
           <div>
-            <strong>Final set in progress</strong> ({formatElapsed(summary.unloggedFinalSetMs)})
+            <strong>Final set in progress</strong> ({formatLapDuration(summary.unloggedFinalSetMs)})
           </div>
           <button type="button" className="text-btn" onClick={onIncludeFinalSet}>
             Include as Set #{summary.completedSets + 1}
@@ -93,7 +93,7 @@ export function SummaryScreen({
               <li key={entry.id} className={`timeline-item is-${entry.kind}`}>
                 <span className="timeline-label">{formatEntryLabel(entry)}</span>
                 <span className="timeline-value tabular-nums">
-                  {formatElapsed(entry.durationMs)}
+                  {formatLapDuration(entry.durationMs)}
                 </span>
               </li>
             ))}

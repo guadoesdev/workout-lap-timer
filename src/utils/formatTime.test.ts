@@ -1,12 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { formatCountdown, formatElapsed, formatPresetLabel } from './formatTime';
+import {
+  formatCountdown,
+  formatElapsed,
+  formatElapsedForSpeech,
+  formatLapDuration,
+  formatPresetLabel,
+} from './formatTime';
 
 describe('formatTime', () => {
-  it('formats elapsed durations using floor seconds', () => {
-    expect(formatElapsed(0)).toBe('00:00:00');
-    expect(formatElapsed(999)).toBe('00:00:00');
-    expect(formatElapsed(62_900)).toBe('00:01:02');
-    expect(formatElapsed(3_661_000)).toBe('01:01:01');
+  it('formats elapsed durations adaptively with floored centiseconds', () => {
+    expect(formatElapsed(0)).toBe('00:00.00');
+    expect(formatElapsed(999)).toBe('00:00.99');
+    expect(formatElapsed(62_900)).toBe('01:02.90');
+    expect(formatElapsed(3_599_990)).toBe('59:59.99');
+    expect(formatElapsed(3_600_000)).toBe('1:00:00');
+    expect(formatElapsed(3_932_000)).toBe('1:05:32');
+    expect(formatElapsed(36_000_000)).toBe('10:00:00');
+    expect(formatElapsed(-1)).toBe('00:00.00');
+    expect(formatElapsed(Number.NaN)).toBe('00:00.00');
+  });
+
+  it('keeps centiseconds in lap durations, including after an hour', () => {
+    expect(formatLapDuration(62_900)).toBe('01:02.90');
+    expect(formatLapDuration(3_600_000)).toBe('1:00:00.00');
+  });
+
+  it('formats elapsed time for speech', () => {
+    expect(formatElapsedForSpeech(3_932_000)).toBe(
+      '1 hour, 5 minutes, 32 seconds'
+    );
+    expect(formatElapsedForSpeech(0)).toBe('0 seconds');
   });
 
   it('formats countdown durations using ceil seconds', () => {

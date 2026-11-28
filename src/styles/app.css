@@ -492,6 +492,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  container-type: inline-size;
 }
 
 .timer-ring {
@@ -594,10 +595,32 @@ body {
 }
 
 .main-clock {
-  font-size: clamp(3.6rem, 15vw, 4.9rem);
+  font-size: clamp(2rem, 15vw, 4.9rem);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.main-clock-subseconds {
+  opacity: 1;
+  transition: opacity 350ms ease;
+}
+
+.main-clock-subseconds.is-faded {
+  opacity: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .phase-subtext {
